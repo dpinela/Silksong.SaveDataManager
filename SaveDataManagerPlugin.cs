@@ -33,6 +33,15 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
         TypeNameHandling = Json.TypeNameHandling.Auto
     };
 
+    private static string SaveDir(string subdir, int saveSlot)
+    {
+        // Other platforms are not relevant for modding.
+        var platform = (DesktopPlatform)Platform.Current;
+        return IO.Path.Combine(platform.saveDirPath, "Modded", subdir, saveSlot.ToString());
+    }
+
+    private const string OncePerSaveSubdir = "OncePerSave";
+
     [HL.HarmonyPatch(typeof(GameManager), nameof(GameManager.SetLoadedGameData), typeof(SaveGameData), typeof(int))]
     private static class OnceLoadHook
     {
@@ -49,10 +58,7 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
                 return;
             }
 
-            // Other platforms are not relevant for modding.
-            var platform = (DesktopPlatform)Platform.Current;
-
-            var saveDir = IO.Path.Combine(platform.saveDirPath, "Modded", saveSlot.ToString());
+            var saveDir = SaveDir(OncePerSaveSubdir, saveSlot);
 
             foreach (var (guid, mod) in mods)
             {
@@ -80,7 +86,7 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
     }
 
     [HL.HarmonyPatch(typeof(GameManager), nameof(GameManager.StartNewGame))]
-    private static class SetupHook
+    private static class OnceSetupHook
     {
         private static void Postfix(GameManager __instance)
         {
@@ -91,8 +97,7 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
             }
 
             var mods = Instance!.onceSaveDataMods;
-            var platform = (DesktopPlatform)Platform.Current;
-            var saveDir = IO.Path.Combine(platform.saveDirPath, "Modded", saveSlot.ToString());
+            var saveDir = SaveDir(OncePerSaveSubdir, saveSlot);
 
             IO.Directory.CreateDirectory(saveDir);
 
@@ -117,6 +122,33 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
                 {
                     Instance!.Logger.LogError($"Error saving data for mod {guid}, slot {saveSlot}: {err}");
                 }
+            }
+        }
+    }
+
+    [HL.HarmonyPatch(typeof(GameManager), nameof(GameManager.ClearSaveFile))]
+    private static class ClearHook
+    {
+        private static void Postfix(int saveSlot)
+        {
+            if (saveSlot == 0)
+            {
+                return;
+            }
+
+            var onceSaveDir = SaveDir(OncePerSaveSubdir, saveSlot);
+            try
+            {
+                IO.Directory.Delete(onceSaveDir, true);
+                Instance!.Logger.LogInfo($"Cleared modded data for slot {saveSlot}");
+            }
+            catch (IO.DirectoryNotFoundException)
+            {
+                Instance!.Logger.LogInfo($"No modded data to clear for slot {saveSlot}");
+            }
+            catch (System.Exception err)
+            {
+                Instance!.Logger.LogError($"Error clearing modded data for slot {saveSlot}: {err}");
             }
         }
     }
