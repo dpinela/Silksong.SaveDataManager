@@ -25,5 +25,5 @@ player goes to the title screen or there is otherwise no save data in a slot for
 # Storage location
 
 Modded save data files are stored in a `Modded` directory alongside the vanilla save files.
-For mods that use once-save data, these data are stored in `Modded/OncePerSave/N/GUID.json`, where N
+For mods that use once-save data, these data are stored in `Modded/OncePerSave/N/GUID.json.dat`, where N
 is the number of the slot and GUID is the GUID of the mod.

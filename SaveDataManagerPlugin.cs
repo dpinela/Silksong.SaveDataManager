@@ -41,6 +41,7 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
     }
 
     private const string OncePerSaveSubdir = "OncePerSave";
+    private const string SyncedFilenameSuffix = ".json.dat";
 
     [HL.HarmonyPatch(typeof(GameManager), nameof(GameManager.SetLoadedGameData), typeof(SaveGameData), typeof(int))]
     private static class OnceLoadHook
@@ -62,7 +63,7 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
 
             foreach (var (guid, mod) in mods)
             {
-                var saveFileName = IO.Path.Combine(saveDir, guid + ".json");
+                var saveFileName = IO.Path.Combine(saveDir, guid + SyncedFilenameSuffix);
                 try
                 {
                     using var file = IO.File.OpenText(saveFileName);
@@ -109,7 +110,7 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
                     continue;
                 }
 
-                var saveFileName = IO.Path.Combine(saveDir, guid + ".json");
+                var saveFileName = IO.Path.Combine(saveDir, guid + SyncedFilenameSuffix);
                 try
                 {
                     using var file = IO.File.CreateText(saveFileName);
