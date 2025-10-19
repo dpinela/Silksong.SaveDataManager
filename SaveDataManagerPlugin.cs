@@ -21,12 +21,8 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
         {
             if (mod.Instance is IOnceSaveDataMod modInstance)
             {
-                Logger.LogInfo($"{mod.Metadata.GUID} is a save data mod");
+                Logger.LogInfo($"{mod.Metadata.GUID} uses once-save data");
                 onceSaveDataMods.Add((mod.Metadata.GUID, modInstance));
-            }
-            else
-            {
-                Logger.LogInfo($"{mod.Metadata.GUID} is not a save data mod");
             }
         }
         new HL.Harmony("silk.song.savedatamanager").PatchAll();
