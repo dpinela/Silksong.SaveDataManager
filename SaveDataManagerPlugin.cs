@@ -37,17 +37,22 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
         TypeNameHandling = Json.TypeNameHandling.Auto
     };
 
-    [HL.HarmonyPatch(typeof(GameManager), nameof(GameManager.SetLoadedGameData), typeof(string), typeof(int))]
+    [HL.HarmonyPatch(typeof(GameManager), nameof(GameManager.SetLoadedGameData), typeof(SaveGameData), typeof(int))]
     private static class OnceLoadHook
     {
         private static void Postfix(int saveSlot)
         {
+            var mods = Instance!.onceSaveDataMods;
+
             if (saveSlot == 0)
             {
+                foreach (var (_, mod) in mods)
+                {
+                    mod.UntypedOnceSaveData = null;
+                }
                 return;
             }
 
-            var mods = Instance!.onceSaveDataMods;
             // Other platforms are not relevant for modding.
             var platform = (DesktopPlatform)Platform.Current;
 
@@ -78,14 +83,19 @@ public partial class SaveDataManagerPlugin : Bep.BaseUnityPlugin
         }
     }
 
-    [HL.HarmonyPatch(typeof(PlayerData), nameof(PlayerData.SetupNewPlayerData))]
+    [HL.HarmonyPatch(typeof(GameManager), nameof(GameManager.StartNewGame))]
     private static class SetupHook
     {
-        private static void Postfix()
+        private static void Postfix(GameManager __instance)
         {
+            var saveSlot = __instance.profileID;
+            if (saveSlot == 0)
+            {
+                return;
+            }
+
             var mods = Instance!.onceSaveDataMods;
             var platform = (DesktopPlatform)Platform.Current;
-            var saveSlot = GameManager.instance.profileID;
             var saveDir = IO.Path.Combine(platform.saveDirPath, "Modded", saveSlot.ToString());
 
             IO.Directory.CreateDirectory(saveDir);
